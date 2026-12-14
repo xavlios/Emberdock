@@ -32,13 +32,15 @@ Emberdock is a PC game store. You upload builds with the `emberdock` CLI (or the
 
 _Milestone 1_
 
-- Developer accounts must turn on two-factor authentication.
+- Sign up, verify your email, then create a developer profile (`POST /v1/developer` with `{ "studio_name": "..." }`).
+- Developer accounts must turn on two-factor authentication before any developer route works.
 - In the developer portal, create an **API token** for CI or scripts. Each token:
   - is limited to the apps and permissions you pick (`builds:write`, `branches:write`, `apps:read`)
   - is shown **once**: store it in your CI's secret store, never in your repo
   - can be revoked at any time, and expires after at most 1 year
 - Send it as `Authorization: Bearer edk_...` on every request.
-- The CLI's `emberdock login` uses a browser sign-in instead, so you don't need a token on your own machine.
+- Manage tokens with `POST /v1/developer/tokens` (`{ "name", "scopes", "app_ids"?, "expires_in_days"? }`), `GET /v1/developer/tokens` and `DELETE /v1/developer/tokens/{id}`. Tokens can only be created while logged in, never with another token.
+- On your own machine, `emberdock login` signs in with your email, password and 2FA code instead, and saves the session to `~/.config/emberdock/credentials.json` (readable only by you).
 
 If a token leaks, revoke it in the portal right away and create a new one.
 
@@ -47,7 +49,7 @@ If a token leaks, revoke it in the portal right away and create a new one.
 _Milestone 1_
 
 ```bash
-emberdock login                                   # opens your browser to sign in
+emberdock login                                   # email, password and 2FA code
 emberdock push app_7Kq2mX ./build --branch beta   # upload a folder as a new build
 emberdock builds list app_7Kq2mX                  # see builds and their status
 emberdock branch set app_7Kq2mX default bld_9fT3  # make a build live
@@ -64,7 +66,7 @@ In CI, set `EMBERDOCK_TOKEN` instead of running `login`:
 `push` splits your files into chunks, uploads only the chunks Emberdock doesn't already have, sends the manifest, and waits for the build to be processed.
 
 A build's status goes through:
-`uploading` → `processing` → `pending_review` (first build of a new app only) → `ready`, or `rejected` with a reason.
+`uploading` → `pending_review` (first build of a new app only) → `ready`, or `rejected` with a reason. Later builds of an approved app go straight to `ready`. When the first build is approved, it becomes the `default` branch automatically.
 
 ## Build manifest
 
@@ -111,6 +113,14 @@ _Milestone 1. Base URL `https://api.emberdock.example/v1` (placeholder until we 
 | `POST /builds/{build_id}/manifest`           | Send the manifest. Emberdock checks every chunk exists and matches its hash, then signs the manifest and starts processing. | `builds:write` |
 | `GET /builds/{build_id}`                     | Status, size, and a rejection reason if there is one.                                                                       | `apps:read`    |
 | `GET /apps/{app_id}/builds`                  | List builds, newest first. Paginated with `?cursor=`.                                                                       | `apps:read`    |
+
+### Apps
+
+| Method & path      | What it does                                                          | Permission  |
+| ------------------ | --------------------------------------------------------------------- | ----------- |
+| `POST /apps`       | Send `{ "name" }`; returns `{ "app_id" }`. Logged-in developers only. | session     |
+| `GET /apps`        | Your apps (only the ones the token may see).                          | `apps:read` |
+| `GET /signing-key` | The Ed25519 public key that signs manifests. Public.                  | none        |
 
 ### Branches
 

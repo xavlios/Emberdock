@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+// An empty line like `SMTP_URL=` in .env means "not set".
+const emptyAsUnset = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (v === "" ? undefined : v), schema);
+
 const Env = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   HOST: z.string().default("127.0.0.1"),
@@ -30,6 +34,19 @@ const Env = z.object({
     z.url({ protocol: /^smtps?$/ }).optional(),
   ),
   MAIL_FROM: z.string().default("Emberdock <no-reply@emberdock.example>"),
+  // Ed25519 private key (PKCS#8 DER, base64) that signs build manifests. Keep it secret; rotate if leaked.
+  // Generate: openssl genpkey -algorithm ed25519 -outform DER | base64
+  MANIFEST_SIGNING_KEY: z.base64().min(1),
+  // Cloudflare R2 bucket for build chunks. Required in production.
+  R2_ACCOUNT_ID: emptyAsUnset(z.string().optional()),
+  R2_ACCESS_KEY_ID: emptyAsUnset(z.string().optional()),
+  R2_SECRET_ACCESS_KEY: emptyAsUnset(z.string().optional()),
+  R2_BUCKET: emptyAsUnset(z.string().optional()),
+  MAX_BUILD_BYTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(50 * 1024 ** 3),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 });
 
@@ -38,10 +55,15 @@ export type Env = z.infer<typeof Env>;
 const ProductionChecks = Env.refine((e) => e.NODE_ENV !== "production" || e.SMTP_URL, {
   path: ["SMTP_URL"],
   message: "required in production",
-}).refine((e) => e.NODE_ENV !== "production" || e.APP_URL.startsWith("https://"), {
-  path: ["APP_URL"],
-  message: "must be https in production",
-});
+})
+  .refine((e) => e.NODE_ENV !== "production" || e.R2_BUCKET, {
+    path: ["R2_BUCKET"],
+    message: "R2 storage is required in production",
+  })
+  .refine((e) => e.NODE_ENV !== "production" || e.APP_URL.startsWith("https://"), {
+    path: ["APP_URL"],
+    message: "must be https in production",
+  });
 
 /** Parse and check every env var up front, so a bad config fails at boot, not mid-request. */
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {

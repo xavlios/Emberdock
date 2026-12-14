@@ -1,6 +1,6 @@
 import cookie from "@fastify/cookie";
 import fp from "fastify-plugin";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { schema, type Db } from "../db/index.js";
 import type { Env } from "../env.js";
@@ -20,15 +20,28 @@ export interface AuthInfo {
   tokenHash: string;
 }
 
+export type ApiScope = (typeof schema.apiTokenScope.enumValues)[number];
+export interface ApiTokenInfo {
+  id: string;
+  developerId: string;
+  scopes: ApiScope[];
+  appIds: string[] | null;
+}
+
+/** Developer API tokens start with this; everything else is a session token. */
+export const API_TOKEN_PREFIX = "edk_";
+
 declare module "fastify" {
   interface FastifyRequest {
     auth: AuthInfo | null;
+    apiToken: ApiTokenInfo | null;
   }
 }
 
 export const authPlugin = fp(async (app: FastifyInstance, { env, db }: { env: Env; db: Db }) => {
   await app.register(cookie);
   app.decorateRequest("auth", null);
+  app.decorateRequest("apiToken", null);
 
   const allowedOrigins = new Set([...env.CORS_ORIGINS, new URL(env.APP_URL).origin]);
 
@@ -51,6 +64,23 @@ export const authPlugin = fp(async (app: FastifyInstance, { env, db }: { env: En
           },
         });
       }
+    }
+
+    if (bearer?.startsWith(API_TOKEN_PREFIX)) {
+      const [t] = await db
+        .update(schema.apiTokens)
+        .set({ lastUsedAt: new Date() })
+        .where(
+          and(
+            eq(schema.apiTokens.tokenHash, hashToken(bearer)),
+            isNull(schema.apiTokens.revokedAt),
+            gt(schema.apiTokens.expiresAt, new Date()),
+          ),
+        )
+        .returning();
+      if (t)
+        req.apiToken = { id: t.id, developerId: t.developerId, scopes: t.scopes, appIds: t.appIds };
+      return;
     }
 
     const token = bearer ?? cookieToken;

@@ -15,6 +15,9 @@ import type { Env } from "./env.js";
 import { authPlugin } from "./auth/plugin.js";
 import { authRoutes } from "./auth/routes.js";
 import { createMailer, type Mailer } from "./mailer.js";
+import { developerRoutes } from "./developer/routes.js";
+import { createSigner, type ManifestSigner } from "./signing.js";
+import { createR2Storage, type Storage } from "./storage.js";
 
 const ErrorBody = z.object({
   error: z.object({ code: z.string(), message: z.string(), request_id: z.string() }),
@@ -23,7 +26,15 @@ const ErrorBody = z.object({
 // Responses worth a row in the audit log: someone failing auth, poking where they shouldn't, or hammering us.
 const AUDITED = { 401: "unauthorized", 403: "forbidden", 429: "rate_limited" } as const;
 
-export async function buildApp({ env, db, mailer }: { env: Env; db: Db; mailer?: Mailer }) {
+export interface AppDeps {
+  env: Env;
+  db: Db;
+  mailer?: Mailer;
+  storage?: Storage;
+  signer?: ManifestSigner;
+}
+
+export async function buildApp({ env, db, mailer, storage, signer }: AppDeps) {
   const app = Fastify({
     trustProxy: env.TRUST_PROXY,
     genReqId: () => `req_${randomUUID()}`,
@@ -93,6 +104,15 @@ export async function buildApp({ env, db, mailer }: { env: Env; db: Db; mailer?:
   );
 
   await app.register(authRoutes(env, db, mailer ?? createMailer(env, app.log)), { prefix: "/v1" });
+  await app.register(
+    developerRoutes(
+      env,
+      db,
+      storage ?? createR2Storage(env),
+      signer ?? createSigner(env.MANIFEST_SIGNING_KEY),
+    ),
+    { prefix: "/v1" },
+  );
 
   app.get(
     "/health",

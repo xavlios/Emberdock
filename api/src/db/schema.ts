@@ -97,6 +97,8 @@ export const builds = pgTable("builds", {
     .references(() => apps.id),
   status: buildStatus().notNull().default("uploading"),
   manifest: jsonb(),
+  // The exact JSON string that was signed (jsonb would reorder keys and break the signature).
+  signedManifest: text("signed_manifest"),
   manifestSignature: text("manifest_signature"),
   totalSize: bigint("total_size", { mode: "number" }),
   rejectionReason: text("rejection_reason"),
@@ -117,6 +119,46 @@ export const buildChunks = pgTable(
   },
   (t) => [primaryKey({ columns: [t.buildId, t.chunkHash] })],
 );
+
+export const branches = pgTable(
+  "branches",
+  {
+    appId: text("app_id")
+      .notNull()
+      .references(() => apps.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    buildId: text("build_id")
+      .notNull()
+      .references(() => builds.id),
+    passwordHash: text("password_hash"), // argon2id; null = no password
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.appId, t.name] })],
+);
+
+export const apiTokenScope = pgEnum("api_token_scope", [
+  "apps:read",
+  "builds:write",
+  "branches:write",
+]);
+
+export const apiTokens = pgTable("api_tokens", {
+  id: uuid().primaryKey().defaultRandom(),
+  tokenHash: text("token_hash").notNull().unique(), // SHA-256; the token itself is shown once
+  developerId: uuid("developer_id")
+    .notNull()
+    .references(() => developers.id, { onDelete: "cascade" }),
+  name: text().notNull(),
+  scopes: apiTokenScope().array().notNull(),
+  appIds: text("app_ids").array(), // null = every app of the developer
+  createdBy: uuid("created_by")
+    .notNull()
+    .references(() => users.id),
+  createdAt: createdAt(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+});
 
 export const entitlements = pgTable(
   "entitlements",

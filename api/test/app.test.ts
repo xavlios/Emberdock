@@ -63,6 +63,7 @@ describe("loadEnv", () => {
   const base = {
     DATABASE_URL: "postgres://u@localhost/db",
     TOTP_ENCRYPTION_KEY: Buffer.alloc(32).toString("base64"),
+    MANIFEST_SIGNING_KEY: "dGVzdA==",
   };
 
   it("treats an empty optional var as unset", () => {
@@ -70,7 +71,9 @@ describe("loadEnv", () => {
   });
 
   it("requires SMTP and https links in production", () => {
-    expect(() => loadEnv({ ...base, NODE_ENV: "production" })).toThrow(/SMTP_URL[\s\S]*APP_URL/);
+    expect(() => loadEnv({ ...base, NODE_ENV: "production" })).toThrow(
+      /SMTP_URL[\s\S]*R2_BUCKET[\s\S]*APP_URL/,
+    );
   });
 
   it("fails fast without naming secret values", () => {

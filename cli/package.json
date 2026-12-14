@@ -1,0 +1,20 @@
+{
+  "name": "@emberdock/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "emberdock": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "dev": "node --conditions=development --import tsx src/index.ts"
+  },
+  "dependencies": {
+    "@emberdock/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16"
+  }
+}
