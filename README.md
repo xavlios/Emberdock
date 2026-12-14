@@ -38,7 +38,8 @@ Needs Node 22+, pnpm 10 and Docker.
 pnpm install
 cp .env.example .env        # then fill in your own values
 pnpm dev:services           # starts Postgres on 127.0.0.1:5432
-pnpm --filter @emberdock/api dev   # API on http://127.0.0.1:3000 (runs migrations on start)
+pnpm --filter @emberdock/api dev   # API on http://localhost:3000 (runs migrations on start)
+pnpm --filter @emberdock/web dev   # store on http://localhost:3001
 pnpm lint && pnpm typecheck && pnpm test
 ```
 
@@ -50,6 +51,10 @@ and `secrets` jobs), and block force pushes.
 
 The repo is public, so also turn on **Settings → Advanced Security → Secret scanning** and
 **Push protection**: GitHub then blocks pushes that contain keys or tokens.
+
+Use `localhost` (not `127.0.0.1`) for both in the browser: the store and API must be the same
+site for the login cookie to be sent. In production that means e.g. `store.example.com` and
+`api.example.com`. `NEXT_PUBLIC_API_URL` is baked in when the site is built.
 
 ## Docs
 

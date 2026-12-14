@@ -16,6 +16,7 @@ import { authPlugin } from "./auth/plugin.js";
 import { authRoutes } from "./auth/routes.js";
 import { createMailer, type Mailer } from "./mailer.js";
 import { developerRoutes } from "./developer/routes.js";
+import { storeRoutes } from "./store/routes.js";
 import { createSigner, type ManifestSigner } from "./signing.js";
 import { createR2Storage, type Storage } from "./storage.js";
 
@@ -113,6 +114,7 @@ export async function buildApp({ env, db, mailer, storage, signer }: AppDeps) {
     ),
     { prefix: "/v1" },
   );
+  await app.register(storeRoutes(db), { prefix: "/v1" });
 
   app.get(
     "/health",
