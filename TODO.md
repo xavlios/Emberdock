@@ -88,9 +88,9 @@ Work top to bottom; each block depends on the one before it.
 
 ## 6. Done means
 
-- [ ] One test game goes through every step: CLI upload → store page → add to library → download → verify → launch → uninstall
-- [ ] CI green, no secrets in git history, `pnpm audit` clean
-- [ ] Security checklist (bottom of ROADMAP.md) reviewed for everything built so far, with a short report in `docs/security-report-m1.md`
+- [x] One test game goes through every step with the real code: CLI upload → review → store → add to library → Rust download + verify → patch → refused for non-owners, wrong keys and tampered chunks (`pnpm e2e`, runs in CI)
+- [x] CI green, no secrets in git history, `pnpm audit` and `cargo audit` clean
+- [x] Security checklist reviewed for everything built so far: [`docs/security-report-m1.md`](docs/security-report-m1.md)
 
 ---
 

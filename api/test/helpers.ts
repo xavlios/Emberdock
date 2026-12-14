@@ -1,16 +1,21 @@
 import { createHash, generateKeyPairSync, randomBytes } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { buildApp } from "../src/app.js";
 import { schema } from "../src/db/index.js";
 import { loadEnv } from "../src/env.js";
+import type { Storage } from "../src/storage.js";
 
 export const ORIGIN = "https://store.emberdock.test";
 export type ErrorResponse = { error: { code: string; message: string; request_id: string } };
 
 /** A fresh app on its own in-memory Postgres, with real migrations, and an inbox instead of SMTP. */
-export async function testApp(overrides: Record<string, string> = {}) {
+export async function testApp(
+  overrides: Record<string, string> = {},
+  opts: { storage?: Storage } = {},
+) {
   const client = new PGlite();
   const db = drizzle({ client, schema });
   await migrate(db, { migrationsFolder: new URL("../drizzle", import.meta.url).pathname });
@@ -30,7 +35,7 @@ export async function testApp(overrides: Record<string, string> = {}) {
   const app = await buildApp({
     env,
     db,
-    storage,
+    storage: opts.storage ?? storage,
     mailer: { send: async (to, subject, text) => void inbox.push({ to, subject, text }) },
   });
   const close = async () => {
@@ -43,7 +48,9 @@ export async function testApp(overrides: Record<string, string> = {}) {
       .filter((m) => m.to === to)
       .at(-1)
       ?.text.match(/token=([\w-]+)/)?.[1] ?? "";
-  return { app, db, env, inbox, storage, close, tokenFromEmail };
+  const setRole = (email: string, role: "player" | "developer" | "admin") =>
+    db.update(schema.users).set({ role }).where(eq(schema.users.email, email));
+  return { app, db, env, inbox, storage, close, tokenFromEmail, setRole };
 }
 
 /** Stand-in for R2: keeps objects in memory and enforces the signed checksum like R2 does. */
