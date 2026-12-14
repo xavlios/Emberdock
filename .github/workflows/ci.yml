@@ -23,6 +23,7 @@ jobs:
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm build
       - run: pnpm audit --audit-level high
 
   secrets:

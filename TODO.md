@@ -47,14 +47,16 @@ Work top to bottom; each block depends on the one before it.
 
 ## 3. Developer upload (`cli/` + API)
 
-- [ ] `POST /apps`: a developer creates an app and gets an app ID
-- [ ] `emberdock login` and `emberdock push <app-id> <folder>`
-- [ ] The CLI splits files into 1 MB chunks, hashes each with SHA-256, and builds a manifest (file paths, sizes, chunk hashes)
-- [ ] The API hands out pre-signed upload URLs for only the chunks it doesn't already have (identical chunks are reused across builds)
-- [ ] The server signs the manifest (Ed25519) once all chunks arrive
-- [ ] Build size limit, and reject paths that try to escape the install folder (`..`, absolute paths)
-- [ ] Mark a build as live for an app
-- [ ] Placeholder for a malware scan step: queue the build and mark it "pending review" (the real scanner comes in Phase 5)
+- [x] `POST /v1/developer` creates a developer profile (verified email required; 2FA before use)
+- [x] API tokens: scoped (`apps:read`, `builds:write`, `branches:write`), optionally limited to some apps, shown once, hashed, expiring, revocable
+- [x] `POST /v1/apps`: a developer creates an app and gets an app ID
+- [x] `emberdock login` / `logout` / `apps` / `push` / `builds` / `branch`; `EMBERDOCK_TOKEN` for CI; credentials file is owner-only
+- [x] The CLI splits files into 1 MiB chunks, hashes each with SHA-256, and builds the manifest (shared schema in `packages/shared`)
+- [x] Upload URLs only for missing chunks; each URL is signed with the chunk's SHA-256 so storage rejects other bytes; chunks are stored per app
+- [x] The server checks every path, size and chunk, then signs the manifest (Ed25519) over the exact JSON it stores
+- [x] Size limit (`MAX_BUILD_BYTES`); paths that escape the install folder, symlinks and Windows-reserved names are refused
+- [x] Branches: point a branch at a ready build (optional password); first approved build becomes `default`
+- [x] First build of a new app goes to `pending_review`; admins approve or reject (`POST /v1/admin/builds/{id}/review`). Malware scanning comes in Phase 5.
 
 ## 4. Store page (`web/`, Next.js)
 

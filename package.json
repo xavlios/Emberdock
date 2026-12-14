@@ -13,7 +13,8 @@
     "typecheck": "pnpm -r --if-present run typecheck",
     "test": "vitest run",
     "dev:services": "docker compose up -d",
-    "dev:services:down": "docker compose down"
+    "dev:services:down": "docker compose down",
+    "build": "pnpm -r --if-present run build"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
