@@ -23,13 +23,14 @@ Work top to bottom; each block depends on the one before it.
 
 ## 1. API foundation (`api/`, Fastify + Postgres)
 
-- [ ] Set up Fastify with schema validation on every route (zod, schemas in `packages/shared`)
-- [ ] Database migrations (Drizzle or Kysely; SQL only through query builders or parameterized queries)
-- [ ] Tables: `users`, `sessions`, `developers`, `apps`, `builds`, `build_chunks`, `entitlements`, `audit_log`
-- [ ] Security headers (`@fastify/helmet`), CORS limited to Emberdock's own origins, HTTPS only in production
-- [ ] Rate limiting (`@fastify/rate-limit`), stricter on auth routes
-- [ ] Structured logs; failed logins and permission errors go to `audit_log`
-- [ ] `/health` endpoint
+- [x] Fastify 5 with zod validation on routes (`@fastify/type-provider-zod`); env vars validated at boot (`src/env.ts`)
+- [x] Drizzle ORM + drizzle-kit migrations (`api/drizzle/`); queries are parameterized by the query builder
+- [x] Tables: `users`, `sessions`, `developers`, `apps`, `builds`, `build_chunks`, `entitlements`, `audit_log`
+- [x] Security headers (`@fastify/helmet`, incl. HSTS), CORS limited to `CORS_ORIGINS`; TLS terminates at the proxy
+- [x] Rate limiting per IP, unknown routes included (stricter limits on auth routes come in block 2)
+- [x] Structured logs with auth headers redacted; every 401/403/429 is written to `audit_log`
+- [x] `/health` endpoint (checks the database, 503 if it's down)
+- [x] Tests run real migrations on in-memory Postgres (PGlite), no Docker needed
 
 ## 2. Accounts
 

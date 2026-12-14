@@ -38,6 +38,7 @@ Needs Node 22+, pnpm 10 and Docker.
 pnpm install
 cp .env.example .env        # then fill in your own values
 pnpm dev:services           # starts Postgres on 127.0.0.1:5432
+pnpm --filter @emberdock/api dev   # API on http://127.0.0.1:3000 (runs migrations on start)
 pnpm lint && pnpm typecheck && pnpm test
 ```
 
