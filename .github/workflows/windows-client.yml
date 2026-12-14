@@ -1,0 +1,53 @@
+name: Build Windows client
+
+# Run by hand: Actions → "Build Windows client" → Run workflow. Download the installer from the
+# run's Artifacts section.
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: API the client talks to
+        default: http://localhost:3000
+        required: true
+      store_url:
+        description: Web store the Store tab opens
+        default: http://localhost:3001
+        required: true
+      signing_key:
+        description: "Manifest public key: the public_key from GET <api_url>/v1/signing-key"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      # Inputs go through env vars, never pasted into scripts, so they can't inject commands.
+      EMBERDOCK_API_URL: ${{ inputs.api_url }}
+      EMBERDOCK_STORE_URL: ${{ inputs.store_url }}
+      EMBERDOCK_SIGNING_KEY: ${{ inputs.signing_key }}
+    steps:
+      - name: Check inputs
+        shell: pwsh
+        run: |
+          if ($env:EMBERDOCK_SIGNING_KEY -notmatch '^[A-Za-z0-9+/]{43}=$') { throw "signing_key must be the 44-character base64 public_key from /v1/signing-key" }
+          foreach ($u in @($env:EMBERDOCK_API_URL, $env:EMBERDOCK_STORE_URL)) {
+            if ($u -notmatch '^https?://[A-Za-z0-9.:-]+/?$') { throw "not a plain http(s) URL: $u" }
+          }
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build installer
+        working-directory: client
+        run: pnpm tauri build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emberdock-windows-installer
+          path: client/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
