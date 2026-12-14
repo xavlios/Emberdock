@@ -69,18 +69,22 @@ Work top to bottom; each block depends on the one before it.
 - [ ] Store images (header, capsule, screenshots) with type and size checks: moved to Phase 4 with the store page editor
 - [ ] CSP nonces instead of `'unsafe-inline'` scripts (before payments go live)
 
-## 5. Desktop client (`client/`, Tauri)
+## 5. Desktop client (`client/`, Tauri 2)
 
-- [ ] Tauri app shell matching the mockup: top nav (Store / Library / Downloads / Friends), game list on the left, bottom status bar
-- [ ] Log in and keep tokens in the OS keychain, not in files
-- [ ] **Library home:** What's new, Recent games, shelves (static data is fine at first)
-- [ ] **Game page:** banner, play bar (Play/Install), stats
-- [ ] **Downloads:** the Rust side fetches the manifest, checks its signature, downloads chunks through short-lived signed URLs, checks each chunk's SHA-256, then writes files
-- [ ] Pause/resume downloads, and verify/repair an install
-- [ ] Install folder setting; refuse to write outside it
-- [ ] Launch the game's exe, and track playtime from process start to exit
-- [ ] Uninstall
-- [ ] The **Store** tab loads the web store inside the client
+- [x] API: `GET /v1/library/{id}/download` (signed manifest, owners only, branch passwords) and `POST /v1/library/{id}/chunk-urls` (15-minute links, only for chunks in that build)
+- [x] `client/core` Rust crate: verifies the Ed25519 signature over the exact signed bytes before trusting anything, re-checks every path (same rules as `packages/shared`), refuses symlinks inside the install folder, checks every chunk's size and SHA-256, writes via temp file + rename, resumes and patches by skipping files that already match, removes files dropped by an update, cancels cleanly. Tested, including a signature made by the Node API.
+- [x] Tauri app shell matching the mockup: top nav (Store / Library / Downloads), game list on the left, bottom status bar
+- [x] Log in and keep the session token in the OS keychain (Windows Credential Manager, macOS Keychain, Secret Service), not in files
+- [x] **Library home:** Recently played and All games shelves (What's new and custom shelves need a news API: later)
+- [x] **Game page:** banner, play bar (Install / Play / progress / Cancel), play time, size, Update/repair, Uninstall
+- [x] **Downloads:** progress for each download, cancel
+- [x] Release builds must have the signing key baked in (`EMBERDOCK_SIGNING_KEY`); only debug builds fetch it from the API
+- [x] Launch the game's exe from its install folder; playtime tracked from start to exit
+- [x] Uninstall removes only the files Emberdock installed; saves and mods the player added stay
+- [x] The window has no network or disk permissions of its own (`core:default` only, strict CSP); everything goes through our Rust commands
+- [x] The **Store** tab opens the web store in the browser
+- [x] CI builds the client on Linux: rustfmt, clippy (warnings are errors), Rust tests
+- [ ] Choose the install folder (currently the app's data folder); Friends tab; Windows installer signing
 
 ## 6. Done means
 

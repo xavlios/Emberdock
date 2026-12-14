@@ -30,3 +30,6 @@ Thumbs.db
 # Next.js generated
 next-env.d.ts
 *.tsbuildinfo
+
+# Tauri generated schemas
+client/src-tauri/gen/

@@ -105,16 +105,10 @@ export async function buildApp({ env, db, mailer, storage, signer }: AppDeps) {
   );
 
   await app.register(authRoutes(env, db, mailer ?? createMailer(env, app.log)), { prefix: "/v1" });
-  await app.register(
-    developerRoutes(
-      env,
-      db,
-      storage ?? createR2Storage(env),
-      signer ?? createSigner(env.MANIFEST_SIGNING_KEY),
-    ),
-    { prefix: "/v1" },
-  );
-  await app.register(storeRoutes(db), { prefix: "/v1" });
+  const store = storage ?? createR2Storage(env);
+  const manifestSigner = signer ?? createSigner(env.MANIFEST_SIGNING_KEY);
+  await app.register(developerRoutes(env, db, store, manifestSigner), { prefix: "/v1" });
+  await app.register(storeRoutes(db, store), { prefix: "/v1" });
 
   app.get(
     "/health",

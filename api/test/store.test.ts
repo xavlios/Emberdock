@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
+import { hashPassword } from "../src/auth/passwords.js";
 import { schema } from "../src/db/index.js";
 import { ORIGIN, testApp } from "./helpers.js";
 
@@ -25,16 +26,29 @@ await db.insert(schema.apps).values([
   },
   { id: "app_DRAFT0000001", developerId: dev!.id, name: "Secret", status: "draft" },
 ]);
-await db.insert(schema.builds).values({
-  id: "bld_LIVE00000001",
+const H1 = "a".repeat(64);
+const signed = (id: string) => ({
+  id,
   appId: "app_LIVE00000001",
-  status: "ready",
+  status: "ready" as const,
   totalSize: 1234,
   createdBy: owner!.id,
+  signedManifest: `{"build_id":"${id}"}`,
+  manifestSignature: "c2ln",
 });
+await db.insert(schema.builds).values([signed("bld_LIVE00000001"), signed("bld_BETA00000001")]);
 await db
-  .insert(schema.branches)
-  .values({ appId: "app_LIVE00000001", name: "default", buildId: "bld_LIVE00000001" });
+  .insert(schema.buildChunks)
+  .values({ buildId: "bld_LIVE00000001", chunkHash: H1, size: 1234 });
+await db.insert(schema.branches).values([
+  { appId: "app_LIVE00000001", name: "default", buildId: "bld_LIVE00000001" },
+  {
+    appId: "app_LIVE00000001",
+    name: "beta",
+    buildId: "bld_BETA00000001",
+    passwordHash: await hashPassword("testers-only"),
+  },
+]);
 
 async function player(email: string) {
   const send = (url: string, payload: object) =>
@@ -96,5 +110,51 @@ describe("store", () => {
       headers: { origin: ORIGIN },
     });
     expect(res.statusCode).toBe(401);
+  });
+
+  it("only lets owners download, with the signed manifest and short-lived chunk URLs", async () => {
+    const stranger = await player("stranger@x.test");
+    const dl = (cookie: string, q = "", headers: Record<string, string> = {}) =>
+      app.inject({
+        method: "GET",
+        url: `/v1/library/app_LIVE00000001/download${q}`,
+        headers: { cookie, ...headers },
+      });
+    expect((await dl(stranger)).statusCode).toBe(404);
+
+    const cookie = await player("owner@x.test");
+    await app.inject({
+      method: "POST",
+      url: "/v1/library/app_LIVE00000001",
+      headers: { cookie, origin: ORIGIN },
+    });
+    const res = await dl(cookie);
+    expect(res.json()).toEqual({
+      build_id: "bld_LIVE00000001",
+      signed_manifest: '{"build_id":"bld_LIVE00000001"}',
+      signature: "c2ln",
+    });
+
+    const urls = (hashes: string[], build_id = "bld_LIVE00000001") =>
+      app.inject({
+        method: "POST",
+        url: "/v1/library/app_LIVE00000001/chunk-urls",
+        payload: { build_id, hashes },
+        headers: { cookie, origin: ORIGIN },
+      });
+    expect((await urls([H1])).json()).toEqual({
+      urls: { [H1]: { url: `memory://apps/app_LIVE00000001/chunks/${H1}`, headers: {} } },
+    });
+    expect((await urls(["b".repeat(64)])).statusCode).toBe(400);
+    expect((await urls([H1], "bld_BETA00000001")).statusCode).toBe(409);
+
+    // Password-protected branch.
+    expect((await dl(cookie, "?branch=beta")).statusCode).toBe(403);
+    expect((await dl(cookie, "?branch=beta", { "x-branch-password": "wrong" })).statusCode).toBe(
+      403,
+    );
+    expect(
+      (await dl(cookie, "?branch=beta", { "x-branch-password": "testers-only" })).statusCode,
+    ).toBe(200);
   });
 });
