@@ -60,11 +60,14 @@ Work top to bottom; each block depends on the one before it.
 
 ## 4. Store page (`web/`, Next.js)
 
-- [ ] App page: title, description, screenshots, tags; layout from the Store page mockup
-- [ ] A basic store browse page (newest apps)
-- [ ] "Add to library" for free games, which creates an entitlement on the server
-- [ ] Escape everything developers write (no raw HTML in descriptions); store images get their type and size checked
-- [ ] Login and sign-up pages
+- [x] API: `GET /v1/store/apps`, `GET /v1/store/apps/{id}` (live games only), `POST /v1/library/{id}`, `GET /v1/library`, `PATCH /v1/apps/{id}` (name, description, tags)
+- [x] Store home (newest games) and game page laid out like the mockup (artwork is a colour tile until Phase 4)
+- [x] "Add to library" for free games, which creates an entitlement on the server
+- [x] Descriptions are plain text rendered escaped by React; nothing from developers is rendered as HTML (checked: a `<script>` in a description comes out as text)
+- [x] Login (with 2FA step), sign-up, email confirmation (button press, so email scanners can't burn the link), password reset, library page
+- [x] Security headers: CSP, HSTS, nosniff, referrer and permissions policies; `?next=` redirects only to same-site paths
+- [ ] Store images (header, capsule, screenshots) with type and size checks: moved to Phase 4 with the store page editor
+- [ ] CSP nonces instead of `'unsafe-inline'` scripts (before payments go live)
 
 ## 5. Desktop client (`client/`, Tauri)
 

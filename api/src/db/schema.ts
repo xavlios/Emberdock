@@ -86,6 +86,12 @@ export const apps = pgTable("apps", {
     .notNull()
     .references(() => developers.id),
   name: text().notNull(),
+  // Plain text only; the store renders it escaped, never as HTML.
+  description: text().notNull().default(""),
+  tags: text()
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
   status: appStatus().notNull().default("draft"),
   createdAt: createdAt(),
 });

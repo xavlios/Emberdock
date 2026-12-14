@@ -261,6 +261,44 @@ export function developerRoutes(env: Env, db: Db, storage: Storage, signer: Mani
       },
     );
 
+    r.patch(
+      "/apps/:appId",
+      {
+        preHandler: asDeveloper("apps:read"),
+        schema: {
+          params: z.object({ appId: AppId }),
+          body: z.object({
+            name: z.string().trim().min(1).max(100).optional(),
+            description: z.string().max(10_000).optional(),
+            tags: z.array(z.string().trim().min(1).max(24)).max(10).optional(),
+          }),
+        },
+      },
+      async (req, reply) => {
+        if (!req.developer!.userId)
+          return fail(reply, req, 403, "session_required", "Edit store pages while logged in.");
+        const a = await ownApp(req, reply, req.params.appId, "apps:read");
+        if (!a) return;
+        const { name, description, tags } = req.body;
+        const [u] = await db
+          .update(schema.apps)
+          .set({
+            ...(name !== undefined && { name }),
+            ...(description !== undefined && { description }),
+            ...(tags !== undefined && { tags }),
+          })
+          .where(eq(schema.apps.id, a.id))
+          .returning();
+        return {
+          app_id: u!.id,
+          name: u!.name,
+          description: u!.description,
+          tags: u!.tags,
+          status: u!.status,
+        };
+      },
+    );
+
     r.get("/apps", { preHandler: asDeveloper("apps:read") }, async (req) => {
       const rows = await db
         .select()
