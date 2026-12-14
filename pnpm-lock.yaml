@@ -20,6 +20,9 @@ importers:
       eslint:
         specifier: ^10.17.0
         version: 10.17.0
+      otpauth:
+        specifier: ^9.6.0
+        version: 9.6.0
       prettier:
         specifier: ^3.10.3
         version: 3.10.3

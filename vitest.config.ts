@@ -4,4 +4,6 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: { conditions: ["development"] },
   ssr: { resolve: { conditions: ["development"] } },
+  // e2e/ needs Rust and runs separately: pnpm e2e
+  test: { exclude: ["**/node_modules/**", "**/dist/**", "e2e/**"] },
 });

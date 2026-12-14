@@ -48,6 +48,9 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked
+      - name: End-to-end (CLI upload -> review -> store -> Rust install -> patch)
+        run: pnpm e2e
+        working-directory: .
 
   secrets:
     runs-on: ubuntu-latest

@@ -1,10 +1,8 @@
 // No console window behind the app in release builds on Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-mod api;
-
-use api::{Api, LibraryGame, User};
 use emberdock_core as core;
+use emberdock_net::{Api, LibraryGame, User};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::PathBuf;

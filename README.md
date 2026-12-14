@@ -2,7 +2,7 @@
 
 A PC game store and launcher. Developers upload and sell their games; players buy, download, update and play them in one lightweight client.
 
-> **Status:** planning. Nothing runnable yet. Start with [TODO.md](TODO.md).
+> **Status:** Milestone 1 done: upload, store, accounts and the desktop client work end to end with free games. See [TODO.md](TODO.md) and the [security report](docs/security-report-m1.md).
 
 ## What it will do
 
@@ -42,6 +42,7 @@ pnpm --filter @emberdock/api dev   # API on http://localhost:3000 (runs migratio
 pnpm --filter @emberdock/web dev   # store on http://localhost:3001
 cd client && pnpm tauri dev        # desktop client (needs Rust; on Linux, the WebKitGTK dev packages)
 pnpm lint && pnpm typecheck && pnpm test
+pnpm e2e                           # full flow incl. the Rust installer (needs Rust)
 ```
 
 ### Protecting `main`

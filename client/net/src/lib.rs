@@ -1,5 +1,5 @@
-//! Calls to the Emberdock API. Commands use the async client; chunk downloads run on a blocking
-//! thread (inside `core::install`) with their own blocking client.
+//! Calls to the Emberdock API. The async client is for the app's commands; chunk downloads run on
+//! a blocking thread (inside `emberdock_core::install`) with their own blocking client.
 
 use emberdock_core::{Fetcher, SignedManifest};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
