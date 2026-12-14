@@ -1,0 +1,28 @@
+# deps
+node_modules/
+.pnpm-store/
+
+# builds
+dist/
+build/
+.next/
+out/
+client/src-tauri/target/
+target/
+
+# env and secrets (commit .env.example only)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# logs and OS junk
+*.log
+.DS_Store
+Thumbs.db
+
+# editors
+.vscode/*
+!.vscode/extensions.json
+.idea/

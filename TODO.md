@@ -1,0 +1,76 @@
+# Emberdock TODO: Milestone 1
+
+**Goal:** a developer uploads a free game with the CLI, it shows up in the store, and a player adds it to their library, downloads it, checks the files and launches it from the Emberdock client.
+
+No payments in this milestone. See [ROADMAP.md](ROADMAP.md) for everything after it.
+Work top to bottom; each block depends on the one before it.
+
+---
+
+## 0. Repo setup
+- [ ] Monorepo with pnpm workspaces: `api/`, `web/`, `client/`, `cli/`, `packages/shared/` (types and validation shared by everything)
+- [ ] TypeScript strict mode, ESLint, Prettier
+- [ ] `docker-compose.yml` for local dev: Postgres plus MinIO (S3-compatible, stands in for R2)
+- [ ] `.env.example` for every app; real `.env` files stay git-ignored
+- [ ] GitHub Actions: lint, typecheck and test on every PR; `gitleaks` secret scan; `pnpm audit`
+- [ ] Protect the `main` branch: PRs only, CI must pass
+
+## 1. API foundation (`api/`, Fastify + Postgres)
+- [ ] Set up Fastify with schema validation on every route (zod, schemas in `packages/shared`)
+- [ ] Database migrations (Drizzle or Kysely; SQL only through query builders or parameterized queries)
+- [ ] Tables: `users`, `sessions`, `developers`, `apps`, `builds`, `build_chunks`, `entitlements`, `audit_log`
+- [ ] Security headers (`@fastify/helmet`), CORS limited to Emberdock's own origins, HTTPS only in production
+- [ ] Rate limiting (`@fastify/rate-limit`), stricter on auth routes
+- [ ] Structured logs; failed logins and permission errors go to `audit_log`
+- [ ] `/health` endpoint
+
+## 2. Accounts
+- [ ] Sign up and log in with email and password; passwords hashed with argon2id
+- [ ] Email verification
+- [ ] Sessions: httpOnly, Secure, SameSite cookies for the web; short-lived access token plus refresh token for the desktop client
+- [ ] CSRF protection on cookie-based routes
+- [ ] Password reset links that work once and expire after 30 minutes
+- [ ] 2FA (TOTP), required for developer and admin accounts
+- [ ] Roles: `player`, `developer`, `admin`, checked on the server for every route
+- [ ] Tests: login rate limit, an expired reset link, accessing another user's resources (should fail)
+
+## 3. Developer upload (`cli/` + API)
+- [ ] `POST /apps`: a developer creates an app and gets an app ID
+- [ ] `emberdock login` and `emberdock push <app-id> <folder>`
+- [ ] The CLI splits files into 1 MB chunks, hashes each with SHA-256, and builds a manifest (file paths, sizes, chunk hashes)
+- [ ] The API hands out pre-signed upload URLs for only the chunks it doesn't already have (identical chunks are reused across builds)
+- [ ] The server signs the manifest (Ed25519) once all chunks arrive
+- [ ] Build size limit, and reject paths that try to escape the install folder (`..`, absolute paths)
+- [ ] Mark a build as live for an app
+- [ ] Placeholder for a malware scan step: queue the build and mark it "pending review" (the real scanner comes in Phase 5)
+
+## 4. Store page (`web/`, Next.js)
+- [ ] App page: title, description, screenshots, tags; layout from the Store page mockup
+- [ ] A basic store browse page (newest apps)
+- [ ] "Add to library" for free games, which creates an entitlement on the server
+- [ ] Escape everything developers write (no raw HTML in descriptions); store images get their type and size checked
+- [ ] Login and sign-up pages
+
+## 5. Desktop client (`client/`, Tauri)
+- [ ] Tauri app shell matching the mockup: top nav (Store / Library / Downloads / Friends), game list on the left, bottom status bar
+- [ ] Log in and keep tokens in the OS keychain, not in files
+- [ ] **Library home:** What's new, Recent games, shelves (static data is fine at first)
+- [ ] **Game page:** banner, play bar (Play/Install), stats
+- [ ] **Downloads:** the Rust side fetches the manifest, checks its signature, downloads chunks through short-lived signed URLs, checks each chunk's SHA-256, then writes files
+- [ ] Pause/resume downloads, and verify/repair an install
+- [ ] Install folder setting; refuse to write outside it
+- [ ] Launch the game's exe, and track playtime from process start to exit
+- [ ] Uninstall
+- [ ] The **Store** tab loads the web store inside the client
+
+## 6. Done means
+- [ ] One test game goes through every step: CLI upload → store page → add to library → download → verify → launch → uninstall
+- [ ] CI green, no secrets in git history, `pnpm audit` clean
+- [ ] Security checklist (bottom of ROADMAP.md) reviewed for everything built so far, with a short report in `docs/security-report-m1.md`
+
+---
+
+## Design reference
+Screens: Library home, Game page, Store page, Downloads.
+Colors: background `#111113`, panels `#18181B`, sidebar `#0E0E10`, text `#EDE8E3`, muted text `#A39E98`, ember accent `#FF7A3D`, success green `#5CC08A`.
+Fonts: Space Grotesk (headings) and Inter (body).
