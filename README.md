@@ -40,6 +40,7 @@ cp .env.example .env        # then fill in your own values
 pnpm dev:services           # starts Postgres on 127.0.0.1:5432
 pnpm --filter @emberdock/api dev   # API on http://localhost:3000 (runs migrations on start)
 pnpm --filter @emberdock/web dev   # store on http://localhost:3001
+cd client && pnpm tauri dev        # desktop client (needs Rust; on Linux, the WebKitGTK dev packages)
 pnpm lint && pnpm typecheck && pnpm test
 ```
 
