@@ -1,0 +1,6 @@
+packages:
+  - api
+  - web
+  - client
+  - cli
+  - packages/*
