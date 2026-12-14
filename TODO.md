@@ -8,14 +8,21 @@ Work top to bottom; each block depends on the one before it.
 ---
 
 ## 0. Repo setup
-- [ ] Monorepo with pnpm workspaces: `api/`, `web/`, `client/`, `cli/`, `packages/shared/` (types and validation shared by everything)
-- [ ] TypeScript strict mode, ESLint, Prettier
-- [ ] `docker-compose.yml` for local dev: Postgres plus MinIO (S3-compatible, stands in for R2)
-- [ ] `.env.example` for every app; real `.env` files stay git-ignored
-- [ ] GitHub Actions: lint, typecheck and test on every PR; `gitleaks` secret scan; `pnpm audit`
-- [ ] Protect the `main` branch: PRs only, CI must pass
+
+- [x] Monorepo with pnpm workspaces (`api/`, `web/`, `client/`, `cli/`, `packages/*`; each folder appears when its block starts)
+- [x] `packages/shared` with `isSafeRelativePath` (manifest path check) and its tests
+- [x] TypeScript strict mode, ESLint (type-aware rules), Prettier
+- [x] `docker-compose.yml` for local Postgres (bound to 127.0.0.1)
+- [x] `.env.example`; real `.env` files stay git-ignored
+- [x] Build storage for dev: a Cloudflare R2 dev bucket with a token scoped to that bucket (replaces MinIO)
+- [x] GitHub Actions: lint, format, typecheck, test, `pnpm audit`, and `gitleaks` over the full history
+- [x] Dependabot for npm and GitHub Actions
+- [x] `docs/DEVELOPERS.md`: draft API guide for game developers
+- [ ] Protect `main`: PRs only, CI must pass (GitHub settings, see README)
+- [ ] Turn on GitHub secret scanning and push protection (free for public repos)
 
 ## 1. API foundation (`api/`, Fastify + Postgres)
+
 - [ ] Set up Fastify with schema validation on every route (zod, schemas in `packages/shared`)
 - [ ] Database migrations (Drizzle or Kysely; SQL only through query builders or parameterized queries)
 - [ ] Tables: `users`, `sessions`, `developers`, `apps`, `builds`, `build_chunks`, `entitlements`, `audit_log`
@@ -25,6 +32,7 @@ Work top to bottom; each block depends on the one before it.
 - [ ] `/health` endpoint
 
 ## 2. Accounts
+
 - [ ] Sign up and log in with email and password; passwords hashed with argon2id
 - [ ] Email verification
 - [ ] Sessions: httpOnly, Secure, SameSite cookies for the web; short-lived access token plus refresh token for the desktop client
@@ -35,6 +43,7 @@ Work top to bottom; each block depends on the one before it.
 - [ ] Tests: login rate limit, an expired reset link, accessing another user's resources (should fail)
 
 ## 3. Developer upload (`cli/` + API)
+
 - [ ] `POST /apps`: a developer creates an app and gets an app ID
 - [ ] `emberdock login` and `emberdock push <app-id> <folder>`
 - [ ] The CLI splits files into 1 MB chunks, hashes each with SHA-256, and builds a manifest (file paths, sizes, chunk hashes)
@@ -45,6 +54,7 @@ Work top to bottom; each block depends on the one before it.
 - [ ] Placeholder for a malware scan step: queue the build and mark it "pending review" (the real scanner comes in Phase 5)
 
 ## 4. Store page (`web/`, Next.js)
+
 - [ ] App page: title, description, screenshots, tags; layout from the Store page mockup
 - [ ] A basic store browse page (newest apps)
 - [ ] "Add to library" for free games, which creates an entitlement on the server
@@ -52,6 +62,7 @@ Work top to bottom; each block depends on the one before it.
 - [ ] Login and sign-up pages
 
 ## 5. Desktop client (`client/`, Tauri)
+
 - [ ] Tauri app shell matching the mockup: top nav (Store / Library / Downloads / Friends), game list on the left, bottom status bar
 - [ ] Log in and keep tokens in the OS keychain, not in files
 - [ ] **Library home:** What's new, Recent games, shelves (static data is fine at first)
@@ -64,6 +75,7 @@ Work top to bottom; each block depends on the one before it.
 - [ ] The **Store** tab loads the web store inside the client
 
 ## 6. Done means
+
 - [ ] One test game goes through every step: CLI upload → store page → add to library → download → verify → launch → uninstall
 - [ ] CI green, no secrets in git history, `pnpm audit` clean
 - [ ] Security checklist (bottom of ROADMAP.md) reviewed for everything built so far, with a short report in `docs/security-report-m1.md`
@@ -71,6 +83,7 @@ Work top to bottom; each block depends on the one before it.
 ---
 
 ## Design reference
+
 Screens: Library home, Game page, Store page, Downloads.
 Colors: background `#111113`, panels `#18181B`, sidebar `#0E0E10`, text `#EDE8E3`, muted text `#A39E98`, ember accent `#FF7A3D`, success green `#5CC08A`.
 Fonts: Space Grotesk (headings) and Inter (body).

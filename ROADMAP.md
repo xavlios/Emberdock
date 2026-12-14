@@ -10,7 +10,7 @@ Tick items off as they ship. **Bold** items block a launch with real money.
 
 - [ ] **Pick how payments and tax work**
   - Option A: Stripe Connect. You collect payments, pay developers out, and handle sales tax and VAT yourself (Stripe Tax helps with the tax part).
-  - Option B: a merchant of record such as Paddle or Lemon Squeezy. They handle tax and fraud for you. First confirm they allow a marketplace that sells *other people's* games.
+  - Option B: a merchant of record such as Paddle or Lemon Squeezy. They handle tax and fraud for you. First confirm they allow a marketplace that sells _other people's_ games.
 - [ ] **Set up a legal entity** (an LLC or similar) and a business bank account
 - [ ] Choose the revenue split (for comparison: Steam takes 30%, Epic takes 12%, and on itch.io the developer chooses)
 - [ ] **Write the developer distribution agreement**: who owns what, payouts, refunds, takedowns
@@ -19,14 +19,15 @@ Tick items off as they ship. **Bold** items block a launch with real money.
 - [ ] Lock in the tech stack (recommendation below)
 
 ### Recommended stack
-| Part | Choice | Why |
-|---|---|---|
-| API | Node + TypeScript (Fastify) | Matches the web skills you already have |
-| Database | PostgreSQL | Orders and entitlements need real transactions |
-| Website (store and dev portal) | Next.js | Server rendering gives store pages good SEO |
-| Desktop client | Tauri (Rust core, web UI) | Small, light binary; Rust does the downloading and file hashing |
-| Build storage and downloads | Cloudflare R2 + CDN | You already use Cloudflare, and download bandwidth is where costs pile up |
-| Upload tool | Small CLI (`emberdock push`) | Developers can upload builds from CI, like steamcmd |
+
+| Part                           | Choice                       | Why                                                                       |
+| ------------------------------ | ---------------------------- | ------------------------------------------------------------------------- |
+| API                            | Node + TypeScript (Fastify)  | Matches the web skills you already have                                   |
+| Database                       | PostgreSQL                   | Orders and entitlements need real transactions                            |
+| Website (store and dev portal) | Next.js                      | Server rendering gives store pages good SEO                               |
+| Desktop client                 | Tauri (Rust core, web UI)    | Small, light binary; Rust does the downloading and file hashing           |
+| Build storage and downloads    | Cloudflare R2 + CDN          | You already use Cloudflare, and download bandwidth is where costs pile up |
+| Upload tool                    | Small CLI (`emberdock push`) | Developers can upload builds from CI, like steamcmd                       |
 
 ---
 
