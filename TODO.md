@@ -34,14 +34,16 @@ Work top to bottom; each block depends on the one before it.
 
 ## 2. Accounts
 
-- [ ] Sign up and log in with email and password; passwords hashed with argon2id
-- [ ] Email verification
-- [ ] Sessions: httpOnly, Secure, SameSite cookies for the web; short-lived access token plus refresh token for the desktop client
-- [ ] CSRF protection on cookie-based routes
-- [ ] Password reset links that work once and expire after 30 minutes
-- [ ] 2FA (TOTP), required for developer and admin accounts
-- [ ] Roles: `player`, `developer`, `admin`, checked on the server for every route
-- [ ] Tests: login rate limit, an expired reset link, accessing another user's resources (should fail)
+- [x] Sign up and log in with email and password; passwords hashed with argon2id; signup never reveals whether an email has an account
+- [x] Email verification (one-time links, 24 h)
+- [x] Sessions: httpOnly, SameSite=Lax cookies (Secure in production) for the web; Bearer tokens for the desktop client and CLI. Only a SHA-256 of each token is stored, and a cookie token can't be used as a Bearer token or the reverse. (One revocable opaque token per device instead of an access/refresh pair: every request checks it on the server anyway.)
+- [x] CSRF protection: state-changing requests without a Bearer token must come from an allowed origin
+- [x] Password reset links that work once and expire after 30 minutes; a reset logs out every session
+- [x] 2FA (TOTP), secrets AES-256-GCM encrypted at rest; required for developer and admin roles
+- [x] Roles: `player`, `developer`, `admin`, checked on the server (`requireRole`)
+- [x] Login and other auth routes limited to 10 requests a minute per IP
+- [x] Tests: rate limit, expired and reused links, CSRF, cookie/Bearer separation, 2FA, role gate
+- [ ] Later: resend verification email, change password, turn 2FA off, recovery codes
 
 ## 3. Developer upload (`cli/` + API)
 

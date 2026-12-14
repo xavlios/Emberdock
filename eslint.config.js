@@ -19,6 +19,8 @@ export default tseslint.config(
     },
     rules: {
       "@typescript-eslint/no-floating-promises": "error",
+      // Fastify handlers and hooks are async by contract even when they do no awaiting.
+      "@typescript-eslint/require-await": "off",
       "no-eval": "error",
       "no-implied-eval": "error",
     },
