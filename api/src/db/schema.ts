@@ -34,11 +34,17 @@ export const users = pgTable(
     passwordHash: text("password_hash").notNull(), // argon2id, never plain text
     emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
     role: userRole().notNull().default("player"),
+    // TOTP secrets are AES-256-GCM encrypted with TOTP_ENCRYPTION_KEY, never stored plain.
+    totpSecret: text("totp_secret"),
+    totpPendingSecret: text("totp_pending_secret"),
     createdAt: createdAt(),
   },
   // Case-insensitive uniqueness, so Bob@x.com and bob@x.com are one account.
   (t) => [uniqueIndex("users_email_lower_idx").on(sql`lower(${t.email})`)],
 );
+
+export const sessionKind = pgEnum("session_kind", ["web", "device"]);
+export const authTokenPurpose = pgEnum("auth_token_purpose", ["verify_email", "reset_password"]);
 
 export const sessions = pgTable("sessions", {
   // SHA-256 of the session token. The raw token only ever lives in the user's cookie.
@@ -46,10 +52,23 @@ export const sessions = pgTable("sessions", {
   userId: uuid("user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
+  // web = httpOnly cookie (CSRF-checked); device = Bearer token for the desktop client and CLI.
+  kind: sessionKind().notNull(),
   createdAt: createdAt(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   ip: text(),
   userAgent: text("user_agent"),
+});
+
+// One-time links sent by email. Only the SHA-256 is stored; each works once and expires.
+export const authTokens = pgTable("auth_tokens", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  purpose: authTokenPurpose().notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
 });
 
 export const developers = pgTable("developers", {

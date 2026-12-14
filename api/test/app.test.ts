@@ -1,31 +1,10 @@
-import { PGlite } from "@electric-sql/pglite";
-import { drizzle } from "drizzle-orm/pglite";
-import { migrate } from "drizzle-orm/pglite/migrator";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildApp } from "../src/app.js";
+import { afterAll, describe, expect, it } from "vitest";
 import { schema } from "../src/db/index.js";
 import { loadEnv } from "../src/env.js";
+import { ORIGIN, testApp, type ErrorResponse } from "./helpers.js";
 
-type ErrorResponse = { error: { code: string; message: string; request_id: string } };
-
-// Real Postgres (compiled to WASM) in memory: runs the actual migrations, no Docker needed.
-const client = new PGlite();
-const db = drizzle({ client, schema });
-const env = loadEnv({
-  NODE_ENV: "test",
-  DATABASE_URL: "postgres://unused@localhost/test",
-  CORS_ORIGINS: "https://store.emberdock.test",
-  RATE_LIMIT_PER_MINUTE: "5",
-});
-const app = await buildApp({ env, db });
-
-beforeAll(async () => {
-  await migrate(db, { migrationsFolder: new URL("../drizzle", import.meta.url).pathname });
-});
-afterAll(async () => {
-  await app.close();
-  await client.close();
-});
+const { app, db, close } = await testApp({ RATE_LIMIT_PER_MINUTE: "5" });
+afterAll(close);
 
 describe("api foundation", () => {
   it("reports healthy when the database answers", async () => {
@@ -46,9 +25,9 @@ describe("api foundation", () => {
     const ok = await app.inject({
       method: "GET",
       url: "/health",
-      headers: { origin: "https://store.emberdock.test" },
+      headers: { origin: ORIGIN },
     });
-    expect(ok.headers["access-control-allow-origin"]).toBe("https://store.emberdock.test");
+    expect(ok.headers["access-control-allow-origin"]).toBe(ORIGIN);
     const bad = await app.inject({
       method: "GET",
       url: "/health",
@@ -81,6 +60,19 @@ describe("api foundation", () => {
 });
 
 describe("loadEnv", () => {
+  const base = {
+    DATABASE_URL: "postgres://u@localhost/db",
+    TOTP_ENCRYPTION_KEY: Buffer.alloc(32).toString("base64"),
+  };
+
+  it("treats an empty optional var as unset", () => {
+    expect(loadEnv({ ...base, SMTP_URL: "" }).SMTP_URL).toBeUndefined();
+  });
+
+  it("requires SMTP and https links in production", () => {
+    expect(() => loadEnv({ ...base, NODE_ENV: "production" })).toThrow(/SMTP_URL[\s\S]*APP_URL/);
+  });
+
   it("fails fast without naming secret values", () => {
     expect(() => loadEnv({ DATABASE_URL: "mysql://root:hunter2@db/x" })).toThrow(/DATABASE_URL/);
     expect(() => loadEnv({ DATABASE_URL: "mysql://root:hunter2@db/x" })).not.toThrow(/hunter2/);
