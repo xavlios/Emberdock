@@ -45,8 +45,10 @@ pnpm lint && pnpm typecheck && pnpm test
 
 In GitHub: **Settings → Rules → Rulesets → New branch ruleset** targeting `main`. Turn on
 "Require a pull request before merging" and "Require status checks to pass" (pick the `check`
-and `secrets` jobs), and block force pushes. Rulesets on a private repo need a paid GitHub plan
-(Pro or Team).
+and `secrets` jobs), and block force pushes.
+
+The repo is public, so also turn on **Settings → Advanced Security → Secret scanning** and
+**Push protection**: GitHub then blocks pushes that contain keys or tokens.
 
 ## Docs
 

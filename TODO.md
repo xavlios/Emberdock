@@ -18,7 +18,8 @@ Work top to bottom; each block depends on the one before it.
 - [x] GitHub Actions: lint, format, typecheck, test, `pnpm audit`, and `gitleaks` over the full history
 - [x] Dependabot for npm and GitHub Actions
 - [x] `docs/DEVELOPERS.md`: draft API guide for game developers
-- [ ] Make the repo private, then protect `main`: PRs only, CI must pass (GitHub settings, see README)
+- [ ] Protect `main`: PRs only, CI must pass (GitHub settings, see README)
+- [ ] Turn on GitHub secret scanning and push protection (free for public repos)
 
 ## 1. API foundation (`api/`, Fastify + Postgres)
 
